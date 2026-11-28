@@ -123,7 +123,7 @@ func newArticleCreateCmd() *cobra.Command {
 func newArticleUpdateCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use: "update <id>", Short: "Update an article",
-		Long: "Update an article. When the content changes, inline comment threads are moved to follow their text; a thread whose text was rewritten stays where it is, with a warning.",
+		Long: "Update an article. When the content changes, inline comment threads are moved to follow their text; a thread whose text cannot be found with confidence stays where it is, with a warning.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			summary, _ := cmd.Flags().GetString("summary")
@@ -149,7 +149,12 @@ func newArticleUpdateCmd() *cobra.Command {
 			}
 			var reanchorErr error
 			if before != nil {
-				reanchorErr = reanchorThreads(cmd, client, args[0], before, content)
+				// Offsets follow the stored body, which may differ from the one sent if the server normalizes it.
+				saved := article.Content
+				if saved == "" {
+					saved = content
+				}
+				reanchorErr = reanchorThreads(cmd, client, args[0], before, saved)
 			}
 			if err := output.Print(cmd, article); err != nil {
 				return err

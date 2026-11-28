@@ -48,7 +48,7 @@ Download an issue attachment with `issue attachment download <issueId> <attachme
 
 ## Inline comment threads on articles
 
-`article update --content` moves inline comment threads to follow their text. A thread whose text was rewritten or deleted, or one you have no permission to move, stays at its old offsets, and a warning on stderr names it. Edit an article with `article update`, not with `raw`: a raw `POST /api/articles/<id>` leaves every thread pointing at the old offsets, and sending `textMetadatas` in that body replaces the whole collection and deletes other people's threads.
+`article update --content` moves inline comment threads to follow their text. A thread whose text cannot be found with confidence, or one you have no permission to move, stays at its old offsets, and a warning on stderr names it. Besides rewritten or deleted text, this covers a short fragment whose neighboring words both changed, such as a word that was just wrapped in `**` or backticks, and short selections in text without spaces (Chinese, Japanese). Edit an article with `article update`, not with `raw`: a raw `POST /api/articles/<id>` leaves every thread pointing at the old offsets, and sending `textMetadatas` in that body replaces the whole collection and deletes other people's threads.
 
 ## Role creation vs reuse
 
