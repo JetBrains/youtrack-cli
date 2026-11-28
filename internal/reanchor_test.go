@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf16"
@@ -69,6 +70,108 @@ func TestReanchor(t *testing.T) {
 			fragments: []string{"tail"},
 		},
 		{
+			name:      "short fragment is not moved into an unrelated word",
+			old:       "We use Go.\n\nIt is fast.\n",
+			new:       "We use Go.\n\nThis was rewritten.\n",
+			fragments: []string{"is"}, wantLost: []string{"is"},
+		},
+		{
+			name:      "short fragment is not moved into a rewritten sentence",
+			old:       "Intro.\n\nThe API key must be rotated monthly.\n",
+			new:       "Intro.\n\nNever share a key with anyone.\n",
+			fragments: []string{"key"}, wantLost: []string{"key"},
+		},
+		{
+			name:      "fragment whose neighboring words survive is found",
+			old:       "Intro.\n\nWe moved fast, then the deadline slipped twice.\n",
+			new:       "Intro.\n\nOur team shipped. The deadline slipped once.\n",
+			fragments: []string{"deadline"}, wantMoved: []string{"deadline"},
+		},
+		{
+			name:      "long fragment is found when the words around it changed",
+			old:       "Intro.\n\ngamma\n\ndelta epsilon zeta\n",
+			new:       "Intro.\n\ngamma\n\nnew words before delta epsilon, and zeta is gone\n",
+			fragments: []string{"delta epsilon"}, wantMoved: []string{"delta epsilon"},
+		},
+		{
+			name:      "long fragment is not moved into the middle of a word",
+			old:       "Intro.\n\nWe met at the conference room.\n",
+			new:       "Intro.\n\nThe preconference roomy talks.\n",
+			fragments: []string{"conference room"}, wantLost: []string{"conference room"},
+		},
+		{
+			name:      "fragment in backticks is not moved into a longer word",
+			old:       "Intro.\n\nSet the `id` field first.\n",
+			new:       "Intro.\n\nUse an `identifier` column instead.\n",
+			fragments: []string{"id"}, wantLost: []string{"id"},
+		},
+		{
+			name:      "fragment in quotes is not moved into a longer word",
+			old:       "Intro.\n\nthe \"art\" of it\n",
+			new:       "Intro.\n\nan \"article\" about it\n",
+			fragments: []string{"art"}, wantLost: []string{"art"},
+		},
+		{
+			name:      "copy in unchanged text does not stop the search",
+			old:       "Step 2: run the install command later on.\n\nStep 1: run the install command now.\n",
+			new:       "Step 2: run your install command later today.\n\nStep 1: run the install command now.\n",
+			fragments: []string{"install command"}, wantMoved: []string{"install command"},
+		},
+		{
+			name:      "nine-unit fragment is not matched without context",
+			old:       "Intro.\n\nold ninechars old\n",
+			new:       "Intro.\n\nnew ninechars new\n",
+			fragments: []string{"ninechars"}, wantLost: []string{"ninechars"},
+		},
+		{
+			name:      "ten-unit fragment is matched without context",
+			old:       "Intro.\n\nold tenletters old\n",
+			new:       "Intro.\n\nnew new tenletters new\n",
+			fragments: []string{"tenletters"}, wantMoved: []string{"tenletters"},
+		},
+		{
+			name:      "long fragment is not moved where one edge joins a word",
+			old:       "Intro.\n\nold tenletters old\n",
+			new:       "Intro.\n\nnew tenlettersmith new\n",
+			fragments: []string{"tenletters"}, wantLost: []string{"tenletters"},
+		},
+		{
+			name: "fragment at the end keeps the document boundary as context",
+			old:  "one two three beta", new: "four beta five",
+			fragments: []string{"beta"}, wantLost: []string{"beta"},
+		},
+		{
+			name:      "emoji next to a fragment counts as context",
+			old:       "Intro.\n\n😀 beta 😃 old\n",
+			new:       "Intro.\n\nnew 😀 beta 😃 new\n",
+			fragments: []string{"beta"}, wantMoved: []string{"beta"},
+		},
+		{
+			name: "fragment at the start keeps the document boundary as context",
+			old:  "beta one two three\n", new: "alpha beta four\n",
+			fragments: []string{"beta"}, wantLost: []string{"beta"},
+		},
+		{
+			name: "truncated text keeps the head and loses the rest",
+			old:  "abc def ghi", new: "abc",
+			fragments: []string{"abc", "c d", "ghi"}, wantLost: []string{"c d", "ghi"},
+		},
+		{
+			name: "deletion inside a fragment that survives moves it",
+			old:  "x aab y", new: "x ab y",
+			fragments: []string{"ab y"}, wantMoved: []string{"ab y"},
+		},
+		{
+			name: "fragment straddling the edit boundary is lost",
+			old:  "hello world end", new: "hello world, big end",
+			fragments: []string{"world end"}, wantLost: []string{"world end"},
+		},
+		{
+			name: "emptied text loses every thread",
+			old:  "alpha beta", new: "",
+			fragments: []string{"alpha", "beta"}, wantLost: []string{"alpha", "beta"},
+		},
+		{
 			name: "moved paragraph keeps its threads", old: base,
 			new:       "# Title\n\neta theta iota\n\nalpha beta gamma\n\ndelta epsilon zeta\n",
 			fragments: []string{"theta", "beta"}, wantMoved: []string{"theta", "beta"},
@@ -109,7 +212,18 @@ func TestReanchor(t *testing.T) {
 func TestReanchorInvalidOffsets(t *testing.T) {
 	anchors := []TextAnchor{{ID: "neg", Start: -1, End: -1}, {ID: "past", Start: 2, End: 99}, {ID: "rev", Start: 3, End: 1}}
 	moved, lost := Reanchor("abcdef", "abcdefg", anchors)
-	if len(moved) != 0 || len(lost) != 3 {
-		t.Fatalf("moved = %v, lost = %v; invalid anchors must be reported as lost", moved, lost)
+	if len(moved) != 0 {
+		t.Fatalf("moved = %v; invalid anchors must not move", moved)
+	}
+	if !slices.Equal(lost, anchors) {
+		t.Fatalf("lost = %v, want %v unchanged", lost, anchors)
+	}
+}
+
+func TestReanchorEmptyAnchor(t *testing.T) {
+	anchors := []TextAnchor{{ID: "inside", Start: 8, End: 8}, {ID: "before", Start: 2, End: 2}}
+	moved, lost := Reanchor("alpha beta gamma", "alpha BETA gamma", anchors)
+	if len(moved) != 0 || !slices.Equal(lost, anchors[:1]) {
+		t.Fatalf("moved = %v, lost = %v; an empty anchor in the edit is lost, one before it stays", moved, lost)
 	}
 }

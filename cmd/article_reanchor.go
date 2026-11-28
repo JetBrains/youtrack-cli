@@ -32,15 +32,15 @@ func contentThreads(text *api.ArticleText) []internal.TextAnchor {
 // reanchorThreads moves the inline threads of articleID from the old content to the new one.
 // YouTrack keeps thread offsets unchanged when the content changes, so without this they point at the wrong text.
 // A thread that cannot be found or moved stays where it is, with a warning.
-// The returned error lists the threads whose move failed for a reason other than permissions;
-// the content is already saved then, so the caller reports it after printing the article.
+// The returned error counts the threads whose move failed for a reason other than permissions; each has its own warning.
+// The content is already saved then, so the caller reports it after printing the article.
 func reanchorThreads(cmd *cobra.Command, client *api.Client, articleID string, before *api.ArticleText, content string) error {
 	moved, lost := internal.Reanchor(before.Content, content, contentThreads(before))
 	for _, a := range lost {
 		output.PrintWarn(cmd, fmt.Sprintf("inline thread %s: fragment %q at offsets %d-%d not found in the new content, left at its old position",
 			a.ID, fragmentAt(before.Content, a), a.Start, a.End))
 	}
-	var failed []error
+	failed := 0
 	for _, a := range moved {
 		err := client.MoveArticleTextMetadata(articleID, a.ID, a.Start, a.End)
 		if err == nil {
@@ -52,10 +52,10 @@ func reanchorThreads(cmd *cobra.Command, client *api.Client, articleID string, b
 			continue
 		}
 		output.PrintWarn(cmd, fmt.Sprintf("inline thread %s: could not move it to offsets %d-%d: %v", a.ID, a.Start, a.End, err))
-		failed = append(failed, fmt.Errorf("thread %s: %w", a.ID, err))
+		failed++
 	}
-	if len(failed) > 0 {
-		return fmt.Errorf("article content updated, but %d inline threads were not moved: %w", len(failed), errors.Join(failed...))
+	if failed > 0 {
+		return fmt.Errorf("article content updated, but %d of %d inline threads could not be moved, see the warnings above", failed, len(moved))
 	}
 	return nil
 }
