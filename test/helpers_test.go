@@ -164,19 +164,8 @@ func uniqueProjectShortName(prefix string) string {
 // developer's config file and instead falls back to the E2E env vars.
 func runCmd(t *testing.T, args ...string) string {
 	t.Helper()
-	requireE2EEnv(t)
-
-	cmd := exec.Command(binaryPath, args...)
-	cmd.Env = append(os.Environ(), "HOME="+t.TempDir())
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-	err := cmd.Run()
-	require.NoError(t, err, "binary stdout: %s\nbinary stderr: %s", stdout.String(), stderr.String())
-	if requestsJSON(args) {
-		require.True(t, json.Valid(stdout.Bytes()), "command emitted invalid JSON: %s", stdout.String())
-	}
-	return stdout.String()
+	stdout, _ := runCmdStderr(t, args...)
+	return stdout
 }
 
 // runCmdStderr is runCmd that also returns stderr, where warnings render.
@@ -190,6 +179,9 @@ func runCmdStderr(t *testing.T, args ...string) (stdout, stderr string) {
 	cmd.Stdout = &outBuf
 	cmd.Stderr = &errBuf
 	require.NoError(t, cmd.Run(), "binary stdout: %s\nbinary stderr: %s", outBuf.String(), errBuf.String())
+	if requestsJSON(args) {
+		require.True(t, json.Valid(outBuf.Bytes()), "command emitted invalid JSON: %s", outBuf.String())
+	}
 	return outBuf.String(), errBuf.String()
 }
 

@@ -1,6 +1,9 @@
 package internal
 
-import "unicode/utf16"
+import (
+	"slices"
+	"unicode/utf16"
+)
 
 // reanchorContext is how many UTF-16 code units around a fragment help to find it again after an edit.
 const reanchorContext = 30
@@ -59,7 +62,7 @@ func findFragment(old, cur []uint16, start, end int, changed [2]int) int {
 	before := old[max(0, start-reanchorContext):start]
 	after := old[end:min(len(old), end+reanchorContext)]
 	for _, probe := range [][2][]uint16{{before, after}, {before, nil}, {nil, after}, {nil, nil}} {
-		needle := concat(probe[0], fragment, probe[1])
+		needle := slices.Concat(probe[0], fragment, probe[1])
 		i := uniqueIndex(cur, needle)
 		if i < 0 {
 			continue
@@ -92,7 +95,7 @@ func commonSuffix(a, b []uint16) int {
 func uniqueIndex(haystack, needle []uint16) int {
 	found := -1
 	for i := 0; i+len(needle) <= len(haystack); i++ {
-		if !equalAt(haystack, needle, i) {
+		if !slices.Equal(haystack[i:i+len(needle)], needle) {
 			continue
 		}
 		if found >= 0 {
@@ -101,21 +104,4 @@ func uniqueIndex(haystack, needle []uint16) int {
 		found = i
 	}
 	return found
-}
-
-func equalAt(haystack, needle []uint16, at int) bool {
-	for j, u := range needle {
-		if haystack[at+j] != u {
-			return false
-		}
-	}
-	return true
-}
-
-func concat(parts ...[]uint16) []uint16 {
-	var out []uint16
-	for _, p := range parts {
-		out = append(out, p...)
-	}
-	return out
 }

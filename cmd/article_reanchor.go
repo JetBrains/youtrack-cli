@@ -37,12 +37,8 @@ func contentThreads(text *api.ArticleText) []internal.TextAnchor {
 func reanchorThreads(cmd *cobra.Command, client *api.Client, articleID string, before *api.ArticleText, content string) error {
 	moved, lost := internal.Reanchor(before.Content, content, contentThreads(before))
 	for _, a := range lost {
-		fragment, ok := fragmentAt(before.Content, a)
-		if !ok {
-			output.PrintWarn(cmd, fmt.Sprintf("inline thread %s: offsets %d-%d are outside the old content, left as is", a.ID, a.Start, a.End))
-			continue
-		}
-		output.PrintWarn(cmd, fmt.Sprintf("inline thread %s: fragment %q not found in the new content, left at its old position", a.ID, fragment))
+		output.PrintWarn(cmd, fmt.Sprintf("inline thread %s: fragment %q at offsets %d-%d not found in the new content, left at its old position",
+			a.ID, fragmentAt(before.Content, a), a.Start, a.End))
 	}
 	var failed []error
 	for _, a := range moved {
@@ -64,15 +60,15 @@ func reanchorThreads(cmd *cobra.Command, client *api.Client, articleID string, b
 	return nil
 }
 
-// fragmentAt returns the start of the text that anchor a points at; ok is false when its offsets are out of range.
-func fragmentAt(text string, a internal.TextAnchor) (fragment string, ok bool) {
+// fragmentAt returns the start of the text that anchor a points at, or "" when its offsets are out of range.
+func fragmentAt(text string, a internal.TextAnchor) string {
 	units := utf16.Encode([]rune(text))
 	if a.Start < 0 || a.End < a.Start || a.End > len(units) {
-		return "", false
+		return ""
 	}
 	runes := utf16.Decode(units[a.Start:a.End])
 	if len(runes) > fragmentPreview {
-		return string(runes[:fragmentPreview]) + "…", true
+		return string(runes[:fragmentPreview]) + "…"
 	}
-	return string(runes), true
+	return string(runes)
 }
