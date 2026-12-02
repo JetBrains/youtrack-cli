@@ -122,7 +122,10 @@ The CLI shows a Hub URL from the server as a link or opens it in a browser only 
 These commands send the content of a local file to YouTrack:
 
 - `issue attachment add` and `article attachment add` upload the file.
-- `--description-file` on `issue create`, `issue draft create`, and `issue draft update` sends the file content as the issue description.
+- `--description-file` on `issue create`, `issue update`, `issue draft create`, and `issue draft update` sends the file content as the issue description.
+- `--text-file` on `issue comment create` and `issue comment update` sends the file content as the comment text.
+- `--content-file` on `article create` and `article update` sends the file content as the article body.
+- `--body-file` on `raw` sends the file content as the request body.
 
 The CLI reads any path that the caller gives, with the permissions of the user who runs the CLI. The CLI does not limit paths, because it trusts its caller.
 
