@@ -121,6 +121,19 @@ surface with its own parallel contract suite. Keep CLI coverage centered on obse
 
 ## Commits
 
-Use Conventional Commit prefixes: `feat:`, `fix:`, `chore:`, `docs:`. Keep commits focused; don't mix refactors with behavior changes.
+Use Conventional Commit prefixes: `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`. A scope and `!` are allowed: `feat(skill):`, `feat!:`. Keep commits focused; don't mix refactors with behavior changes.
+
+The PR title becomes the release-notes line, so it follows the same format. `.github/workflows/pr-labels.yml` labels the PR from the title prefix, and `.github/release.yml` groups the notes by that label:
+
+| Prefix | Release-notes section |
+|---|---|
+| `feat` | New features |
+| `fix` | Bug fixes — user-visible defects only |
+| `docs` | Documentation |
+| anything else | Other changes |
+
+- Pick the prefix by what a user of the CLI sees. Use `feat`/`fix` only for changes to CLI behavior; use `chore`, `refactor`, or `test` for CI, E2E, and internal changes.
+- Write the title for a release-notes reader: what changed for the user, not how.
+- Spell the type exactly: `feature:` or `Fix:` gets no label.
 
 Always run `make check` before committing or pushing. It runs formatting, linting, build, pure-function unit tests, and the full E2E test suite. Do not push code that fails `make check`.

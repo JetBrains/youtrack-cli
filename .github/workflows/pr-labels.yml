@@ -1,0 +1,34 @@
+name: PR labels
+
+# Labels a PR from its Conventional Commit title so .github/release.yml can group release notes.
+# pull_request_target gives fork PRs a write token; the job never checks out PR code.
+on:
+  pull_request_target:
+    types: [opened, edited, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label by title prefix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          # The title is untrusted input: read it only through env, never inline it in the script.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          label=""
+          # Matches "type:", "type(scope):" and "type!:"; chore/refactor/test fall into "Other changes".
+          case "$TITLE" in
+            feat:*|feat\(*|feat!*) label=enhancement ;;
+            fix:*|fix\(*|fix!*) label=bug ;;
+            docs:*|docs\(*|docs!*) label=documentation ;;
+          esac
+          if [ -n "$label" ]; then
+            # ponytail: only adds; a retitled PR keeps its old label until someone removes it
+            gh pr edit "$PR" --add-label "$label"
+          fi
