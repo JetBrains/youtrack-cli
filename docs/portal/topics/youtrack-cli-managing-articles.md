@@ -40,11 +40,11 @@ youtrack article create --project DEMO --summary "Deployment checklist"
 
 > Use `youtrack project list` to look up a project's short name.
 
-YouTrack returns the new article, including its ID. To add body text, pass Markdown to `--content`. No flag reads content from a file. To use a Markdown file, expand it into `--content` with your shell:
+YouTrack returns the new article, including its ID. To add body text, pass Markdown to `--content`, or read it from a file with `--content-file`. `--content-file -` reads standard input:
 
 ```Shell
-youtrack article create --project DEMO --summary "Runbook" \
-  --content "$(cat runbook.md)"
+youtrack article create --project DEMO --summary "Runbook" --content-file runbook.md
+generate-runbook | youtrack article create --project DEMO --summary "Runbook" --content-file -
 ```
 
 ### Flags of article create
@@ -53,7 +53,7 @@ youtrack article create --project DEMO --summary "Runbook" \
 |---|---|
 | `--project` | Short name of the project that owns the article. Required. |
 | `--summary` | Article title. Required. |
-| `--content` | Article body, in Markdown. |
+| `--content`, `--content-file` | Article body, in Markdown. The two flags are mutually exclusive. `--content-file -` reads standard input. |
 | `--asUser` | Login of the user to record as the author. The target user must have at least a Contributor role in the project. |
 
 ## Update replaces the fields you pass
@@ -64,7 +64,23 @@ Change the title or the content of an article with `youtrack article update`. Pa
 youtrack article update DEMO-A-1 --summary "Deployment checklist (v2)"
 ```
 
-The `--content` flag replaces the full body. It does not append to the content.
+The `--content` flag replaces the full body. It does not append to the content. `--content-file <path>` reads the new body from a file, and `--content-file -` reads it from standard input:
+
+```Shell
+youtrack article update DEMO-A-1 --content-file checklist.md
+```
+
+### Inline comment threads follow their text
+
+When the content changes, `article update` moves each inline comment thread to follow the text that the thread highlights. If the CLI cannot find that text with confidence, the thread stays at its old position, and a warning on stderr names the thread and quotes its fragment. A thread that you have no permission to move also stays, with a warning.
+
+Text that is rewritten or deleted cannot be found. A short fragment can also be lost when the words on both sides of it change, for example when you wrap a word in `**` or backticks.
+
+<warning>
+
+Do not edit article content with `youtrack raw`. A raw `POST /api/articles/<id>` does not move inline threads, so they point at the wrong text. A body that contains `textMetadatas` replaces all threads and deletes the threads of other users.
+
+</warning>
 
 ## Delete an article permanently
 
