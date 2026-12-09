@@ -11,6 +11,13 @@ func (c *Client) GetGlobalSettings() (*GlobalSettings, error) {
 	return &result, err
 }
 
+// ListFeatureFlags returns every feature flag available on the instance in one response.
+func (c *Client) ListFeatureFlags() ([]FeatureFlag, error) {
+	var result []FeatureFlag
+	err := c.Get(pathAdminFeatureFlags+"?$top=-1&fields=allowedUserGroups(id,name),canBeSwitchedOff,description,displayName,enabled,experimental,global,id,userGroups(id,name)", &result)
+	return result, err
+}
+
 func (c *Client) EnableFeatureFlag(feature string, enabled bool) error {
 	path := fmt.Sprintf(pathAdminFeatureFlag, url.PathEscape(feature))
 	return c.Post(path, map[string]any{"id": feature, "enabled": enabled}, nil)

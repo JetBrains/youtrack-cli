@@ -47,6 +47,15 @@ func yesNo(b bool) string {
 	return "no"
 }
 
+// groupNames joins the group names with commas.
+func groupNames(groups []api.Group) string {
+	names := make([]string, 0, len(groups))
+	for _, g := range groups {
+		names = append(names, g.Name)
+	}
+	return strings.Join(names, ", ")
+}
+
 func issueFieldValueName(value *api.IssueFieldValue) string {
 	if value.Login != "" {
 		return value.Login
@@ -121,6 +130,12 @@ func PrintTable(out io.Writer, data any) error {
 		_, _ = fmt.Fprintln(w, "ID\tSUMMARY\tPROJECT")
 		for i := range v {
 			_, _ = fmt.Fprintf(w, "%s\t%s\t%s\n", v[i].IDReadable, truncate(v[i].Summary, 72), projectKey(v[i].Project))
+		}
+	case []api.FeatureFlag:
+		_, _ = fmt.Fprintln(w, "ID\tNAME\tENABLED\tGROUPS")
+		for i := range v {
+			f := &v[i]
+			_, _ = fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", f.ID, f.DisplayName, yesNo(f.Enabled), groupNames(f.UserGroups))
 		}
 	case *api.Group:
 		_, _ = fmt.Fprintln(w, "ID\tNAME")
@@ -407,6 +422,11 @@ func PrintPlain(out io.Writer, data any) error {
 	case []api.Article:
 		for i := range v {
 			write(v[i].IDReadable, v[i].Summary, projectKey(v[i].Project))
+		}
+	case []api.FeatureFlag:
+		for i := range v {
+			f := &v[i]
+			write(f.ID, f.DisplayName, yesNo(f.Enabled), groupNames(f.UserGroups))
 		}
 	case *api.Group:
 		write(v.ID, v.Name)

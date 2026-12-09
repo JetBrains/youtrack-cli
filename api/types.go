@@ -426,6 +426,20 @@ type GlobalSettings struct {
 	SystemSettings *SystemSettings `json:"systemSettings,omitempty"`
 }
 
+// FeatureFlag is a feature flag available on the instance. A global flag applies to the whole instance; a per-group
+// flag applies to UserGroups, chosen from AllowedUserGroups. Booleans keep false values in JSON output.
+type FeatureFlag struct {
+	ID                string  `json:"id,omitempty"`
+	DisplayName       string  `json:"displayName,omitempty"`
+	Description       string  `json:"description,omitempty"`
+	Enabled           bool    `json:"enabled"`
+	Experimental      bool    `json:"experimental"`
+	Global            bool    `json:"global"`
+	CanBeSwitchedOff  bool    `json:"canBeSwitchedOff"`
+	UserGroups        []Group `json:"userGroups"`
+	AllowedUserGroups []Group `json:"allowedUserGroups"`
+}
+
 // InstanceVersion is the version/build info reported by a YouTrack instance's
 // /api/config endpoint. Version is a release string like "2026.3"; Build is
 // the numeric build within that release, e.g. "4599".

@@ -161,6 +161,10 @@ youtrack issue command DEMO-42 "tag regression" --no-new-tags
 youtrack issue vcs attach DEMO-42 1a2b3c4d5e6f7081
 youtrack issue vcs list DEMO-42
 
+# find a feature flag by name, then turn it on
+youtrack settings feature list --query emoji
+youtrack settings feature --name jetbrains.youtrack.feature.commentReaction --enabled=true
+
 # call any REST endpoint: body from a file, response saved unparsed
 youtrack raw /api/issues/DEMO-42 --method POST --body-file update.json
 youtrack raw /api/issues/DEMO-42 --fields "id,summary,description" --output issue.json
@@ -194,7 +198,7 @@ Canonical verbs across every group: `view`, `list`, `create`, `update`, `delete`
 | **org** | `list`, `create`, `delete` |
 | **field** | `list`, `create`, `delete`, `privacy`, `bundle`, `prototypes`, `workitem`, `worktime` |
 | **workflow** | `list`, `create`, `delete`, `restore`, `rule` |
-| **settings** | `view`, `feature` |
+| **settings** | `view`, `feature` (+ `feature list`) |
 | **app** | `list`, `plugin`, `deactivate`, `delete` |
 | **dashboard** | `list`, `create`, `update`, `delete` |
 | **gantt** | `list`, `update`, `delete`, `settings`, `member` |

@@ -67,6 +67,7 @@ Canonical verbs: `view`, `list`, `create`, `update`, `delete` (`get`/`add` still
 | Tags | `tag list [--query Q] [--limit N]`, `create` (`add`), `delete`, `tag issue list <tagId>`; `issue tag add/remove` take a tag ID or exact name |
 | Dashboards | `dashboard list`, `create` (`add`), `update`, `delete` |
 | Saved searches | `search list`, `view` (`get`), `create` (`add`), `delete`, `share` |
+| Settings | `settings view` (`get`), `settings feature list [--query Q]`, `settings feature --name <id> --enabled=<bool>` |
 | Workflows | `workflow list`, `create` (`add`), `delete`, `restore` + `workflow rule create/view/update` |
 
 ## Output & fields
@@ -105,6 +106,7 @@ save binary or non-JSON responses with `--output <path>`.
 - **Link a commit to an issue**: `youtrack issue vcs attach <id> <commitHash>` → `issue vcs list <id>` to confirm. The commit must be one a VCS integration on the project can see; YouTrack answers 404 otherwise. `detach` (alias `delete`) unlinks it, picking the mechanism YouTrack allows for that change: a hand-attached commit is deleted, an integration-attached one is detached.
 - **Private issue**: `youtrack issue create --project P --summary S --visibility "<group>"` — restricts the initial create request. Use `user:` or `group:` to disambiguate principal names, and `--public` for project-wide visibility.
 - **Private comment**: `youtrack issue comment create <id> --text T --visibility "<group>" --visibility <login>` — restricted in the same request, never public. Change it later with `issue comment visibility <id> <commentId> --groups G --users U` (both lists are replaced) or `--public`.
+- **Toggle a feature flag** (only on explicit request): `youtrack settings feature list --query <text>` → pick the `id` by name (`--json` adds the description and groups) → `youtrack settings feature --name <id> --enabled=true --force`. For a per-group flag (`global: false`), enabling turns it on for All Users.
 - **Add user to project**: `youtrack user view <login> --json | jq .id` → `youtrack project team add-user <proj> <userId>`
 
 - **Restricted attachment**: `youtrack issue attachment add <id> --file trace.log --visibility "<group>"` — sends file and visibility in one request; repeat `--visibility` for users and groups or use `--public`. Omitted flags retain multipart upload behavior.
