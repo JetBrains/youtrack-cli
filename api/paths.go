@@ -3,6 +3,7 @@ package api
 const (
 	// Admin / Global Settings
 	pathAdminGlobalSettings = "/api/admin/globalSettings"
+	pathAdminFeatureFlags   = "/api/admin/featureFlags"
 	pathAdminFeatureFlag    = "/api/admin/featureFlags/%s"
 	pathConfig              = "/api/config"
 	pathAdminPluginUsages   = "/api/admin/pluginUsages"

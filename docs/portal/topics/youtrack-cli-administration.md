@@ -17,17 +17,25 @@ Print the instance's global settings with `youtrack settings view` (alias `setti
 youtrack settings view
 ```
 
-<note>
+`settings view` is read-only. To find a feature flag, list the flags available on the instance with `settings feature list`. Add `--query` to keep the flags whose ID, name, or description contains the text, case-insensitive:
 
-No endpoint lists the available flag IDs. Get them from JetBrains support, the release notes, or the administration UI before you run `settings feature`. The command asks for confirmation before it changes a flag. Add `--force` to skip the prompt.
+```Shell
+youtrack settings feature list --query <text>
+```
 
-</note>
+The table shows each flag's ID, name, state, and the groups it is enabled for. Add `--json` to see every field, including the description, whether the flag is experimental, and the groups it can be enabled for.
 
-`settings view` is read-only. To turn a feature flag on or off, pass its flag ID to `settings feature`:
+To turn a feature flag on or off, pass its flag ID from `settings feature list` to `settings feature`:
 
 ```Shell
 youtrack settings feature --name <flag-id> --enabled=false
 ```
+
+<note>
+
+The command asks for confirmation before it changes a flag. Add `--force` to skip the prompt. For a per-group flag (`"global": false`), `--enabled=true` enables it for the All Users group.
+
+</note>
 
 ## Custom fields are defined once for the whole instance
 
