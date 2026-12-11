@@ -71,7 +71,7 @@ set +a
 |---|---|
 | `YOUTRACK_E2E_RESET=1` | Recreate local YouTrack state from scratch |
 | `YOUTRACK_E2E_PORT` | Override the local YouTrack port |
-| `YOUTRACK_E2E_VERSION=2026.3.20641` | Override the Docker image tag. Images before 2026.3 are set up with `configure`; 2026.3+ images with `JETBRAINS_YOUTRACK_*` variables |
+| `YOUTRACK_E2E_VERSION=2026.3.21549` | Override the Docker image tag. Images before 2026.3 are set up with `configure`; 2026.3+ images with `JETBRAINS_YOUTRACK_*` variables |
 | `YOUTRACK_E2E_LICENSE_NAME` | License owner name |
 | `YOUTRACK_E2E_LICENSE_KEY` | License key |
 
