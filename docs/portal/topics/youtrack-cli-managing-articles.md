@@ -55,6 +55,7 @@ generate-runbook | youtrack article create --project DEMO --summary "Runbook" --
 | `--summary` | Article title. Required. |
 | `--content`, `--content-file` | Article body, in Markdown. The two flags are mutually exclusive. `--content-file -` reads standard input. |
 | `--asUser` | Login of the user to record as the author. The target user must have at least a Contributor role in the project. |
+| `--ai-involvement`, `--ai-source` | Label the text as AI-assisted or AI-generated. `article update` and `article comment create/update` accept them too. See [Label content that AI wrote](youtrack-cli-ai-agent-integration.md#label-content-that-ai-wrote). |
 
 ## Update replaces the fields you pass
 

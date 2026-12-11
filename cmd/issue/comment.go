@@ -68,6 +68,10 @@ func newCommentCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			ai, err := internal.AIMarkFromFlags(cmd)
+			if err != nil {
+				return err
+			}
 			asUser, _ := cmd.Flags().GetString("asUser")
 
 			client, err := internal.GetClient(cmd)
@@ -78,7 +82,7 @@ func newCommentCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			req := api.AddCommentRequest{Text: text, Visibility: visibility}
+			req := api.AddCommentRequest{Text: text, Visibility: visibility, AIMark: ai}
 
 			if asUser != "" {
 				userID, err := resolveUserID(client, asUser)
@@ -92,6 +96,7 @@ func newCommentCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			output.WarnIfUnlabeled(cmd, ai, comment.AIMark)
 			if err := checkCreatedVisibility(visibility, comment.Visibility, "", "comment "+comment.ID); err != nil {
 				return err
 			}
@@ -103,6 +108,7 @@ func newCommentCreateCmd() *cobra.Command {
 	cmd.MarkFlagsOneRequired("text", "text-file")
 	cmd.Flags().String("asUser", "", "Post as this user (login)")
 	addVisibilityFlags(cmd, "comment")
+	internal.AddAIFlags(cmd)
 	return cmd
 }
 
@@ -141,20 +147,26 @@ func newCommentUpdateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			ai, err := internal.AIMarkFromFlags(cmd)
+			if err != nil {
+				return err
+			}
 			client, err := internal.GetClient(cmd)
 			if err != nil {
 				return err
 			}
-			comment, err := client.UpdateComment(args[0], args[1], text)
+			comment, err := client.UpdateComment(args[0], args[1], text, ai)
 			if err != nil {
 				return err
 			}
+			output.WarnIfUnlabeled(cmd, ai, comment.AIMark)
 			return output.Print(cmd, comment)
 		},
 	}
 	cmd.Flags().String("text", "", "New comment text")
 	internal.AddTextFileFlag(cmd, "text", "text-file", "the new comment text")
 	cmd.MarkFlagsOneRequired("text", "text-file")
+	internal.AddAIFlags(cmd)
 	return cmd
 }
 

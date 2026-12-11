@@ -125,6 +125,9 @@ youtrack issue comment create DEMO-42 --text-file - <<'EOF'
 Repro: run `make` with "$HOME" unset.
 EOF
 
+# label text that an AI agent generated (YouTrack 2026.3+)
+youtrack issue comment create DEMO-42 --text "Root cause: ..." --ai-involvement full --ai-source "Claude Code"
+
 # move it along
 youtrack issue command DEMO-42 "State In Progress"
 

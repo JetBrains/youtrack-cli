@@ -57,6 +57,10 @@ func newIssueDraftCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			ai, err := internal.AIMarkFromFlags(cmd)
+			if err != nil {
+				return err
+			}
 
 			client, err := internal.GetClient(cmd)
 			if err != nil {
@@ -68,10 +72,11 @@ func newIssueDraftCreateCmd() *cobra.Command {
 				return err
 			}
 
-			draft, err := client.CreateDraft(project.ID, summary, description)
+			draft, err := client.CreateDraft(project.ID, summary, description, ai)
 			if err != nil {
 				return err
 			}
+			output.WarnIfUnlabeled(cmd, ai, draft.AIMark)
 			return output.Print(cmd, draft)
 		},
 	}
@@ -79,6 +84,7 @@ func newIssueDraftCreateCmd() *cobra.Command {
 	cmd.Flags().String("summary", "", "Issue summary (optional; template may prefill)")
 	cmd.Flags().String("description", "", "Issue description")
 	internal.AddTextFileFlag(cmd, "description", "description-file", "the description")
+	internal.AddAIFlags(cmd)
 	internal.MustMarkRequired(cmd, "project")
 	return cmd
 }
@@ -95,6 +101,10 @@ func newIssueDraftUpdateCmd() *cobra.Command {
 			customFieldsFile, _ := cmd.Flags().GetString("custom-fields-file")
 
 			description, descriptionSet, err := internal.TextFromFlags(cmd, "description", "description-file")
+			if err != nil {
+				return err
+			}
+			ai, err := internal.AIMarkFromFlags(cmd)
 			if err != nil {
 				return err
 			}
@@ -115,15 +125,16 @@ func newIssueDraftUpdateCmd() *cobra.Command {
 			}
 
 			var draft *api.IssueDraft
-			if summary != "" || descriptionSet {
+			if summary != "" || descriptionSet || ai != nil {
 				var descriptionPtr *string
 				if descriptionSet {
 					descriptionPtr = &description
 				}
-				draft, err = client.UpdateDraft(draftID, summary, descriptionPtr)
+				draft, err = client.UpdateDraft(draftID, summary, descriptionPtr, ai)
 				if err != nil {
 					return err
 				}
+				output.WarnIfUnlabeled(cmd, ai, draft.AIMark)
 			} else {
 				draft, err = client.GetDraft(draftID)
 				if err != nil {
@@ -161,6 +172,7 @@ func newIssueDraftUpdateCmd() *cobra.Command {
 	internal.AddTextFileFlag(cmd, "description", "description-file", "the description")
 	cmd.Flags().String("custom-fields", "", `JSON object of field values, e.g. '{"Type":"Bug","Priority":"High"}'`)
 	cmd.Flags().String("custom-fields-file", "", "Read custom fields JSON from file")
+	internal.AddAIFlags(cmd)
 	return cmd
 }
 

@@ -25,7 +25,7 @@ func TestCmd_ArticleView(t *testing.T) {
 	p, err := c.GetProject(proj.ShortName)
 	require.NoError(t, err)
 
-	article, err := c.AddArticle(p.ID, "Cmd Get Test Article", "", "")
+	article, err := c.AddArticle(p.ID, "Cmd Get Test Article", "", "", nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = c.DeleteArticle(article.IDReadable) })
 
@@ -78,7 +78,7 @@ func TestCmd_ArticleCommentCRUD(t *testing.T) {
 	project, err := c.GetProject(proj.ShortName)
 	require.NoError(t, err)
 
-	article, err := c.AddArticle(project.ID, "Cmd Article Comment", "", "")
+	article, err := c.AddArticle(project.ID, "Cmd Article Comment", "", "", nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = c.DeleteArticle(article.IDReadable) })
 
@@ -121,7 +121,7 @@ func newTempArticle(t *testing.T, c *api.Client) *api.Article {
 	proj := createTempProject(t, c)
 	p, err := c.GetProject(proj.ShortName)
 	require.NoError(t, err)
-	article, err := c.AddArticle(p.ID, "e2e-article-"+t.Name(), "", "")
+	article, err := c.AddArticle(p.ID, "e2e-article-"+t.Name(), "", "", nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = c.DeleteArticle(article.IDReadable) })
 	return article
@@ -130,7 +130,7 @@ func newTempArticle(t *testing.T, c *api.Client) *api.Article {
 // newTempArticleInProject creates an article in an already-fetched project.
 func newTempArticleInProject(t *testing.T, c *api.Client, projectID string) *api.Article {
 	t.Helper()
-	article, err := c.AddArticle(projectID, "e2e-article-"+t.Name(), "", "")
+	article, err := c.AddArticle(projectID, "e2e-article-"+t.Name(), "", "", nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = c.DeleteArticle(article.IDReadable) })
 	return article
@@ -140,7 +140,7 @@ func TestCmd_ArticleCommentView(t *testing.T) {
 	c := newTestClient(t)
 	article := newTempArticle(t, c)
 
-	comment, err := c.AddArticleComment(article.IDReadable, "e2e test comment")
+	comment, err := c.AddArticleComment(article.IDReadable, "e2e test comment", nil)
 	require.NoError(t, err)
 
 	out := runCmd(t, "article", "comment", "view", article.IDReadable, comment.ID, "--format", "json")
@@ -152,7 +152,7 @@ func TestCmd_ArticleCommentPin(t *testing.T) {
 	c := newTestClient(t)
 	article := newTempArticle(t, c)
 
-	comment, err := c.AddArticleComment(article.IDReadable, "pin me")
+	comment, err := c.AddArticleComment(article.IDReadable, "pin me", nil)
 	require.NoError(t, err)
 
 	out := runCmd(t, "article", "comment", "pin", article.IDReadable, comment.ID)
@@ -163,7 +163,7 @@ func TestCmd_ArticleCommentVisibility(t *testing.T) {
 	c := newTestClient(t)
 	article := newTempArticle(t, c)
 
-	comment, err := c.AddArticleComment(article.IDReadable, "visibility me")
+	comment, err := c.AddArticleComment(article.IDReadable, "visibility me", nil)
 	require.NoError(t, err)
 
 	out := runCmd(t, "article", "comment", "visibility", article.IDReadable, comment.ID)
@@ -174,7 +174,7 @@ func TestCmd_ArticleCommentReactionDelete(t *testing.T) {
 	c := newTestClient(t)
 	article := newTempArticle(t, c)
 
-	comment, err := c.AddArticleComment(article.IDReadable, "reaction test")
+	comment, err := c.AddArticleComment(article.IDReadable, "reaction test", nil)
 	require.NoError(t, err)
 
 	addOut := runCmd(t, "article", "comment", "reaction", "add", article.IDReadable, comment.ID, "--reaction", "👍")

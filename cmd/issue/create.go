@@ -38,6 +38,10 @@ func newIssueCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			ai, err := internal.AIMarkFromFlags(cmd)
+			if err != nil {
+				return err
+			}
 
 			if cmd.Flags().Changed("custom-fields-file") && cmd.Flags().Changed("custom-fields") {
 				return fmt.Errorf("--custom-fields and --custom-fields-file are mutually exclusive")
@@ -89,6 +93,7 @@ func newIssueCreateCmd() *cobra.Command {
 				Summary:     summary,
 				Description: description,
 				Project:     &api.Project{ID: project.ID},
+				AIMark:      ai,
 			}
 			if req.CustomFields, err = buildCustomFields(client, project, fieldValues); err != nil {
 				return err
@@ -114,6 +119,7 @@ func newIssueCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			output.WarnIfUnlabeled(cmd, ai, issue.AIMark)
 
 			// YouTrack ignores a parent in the create request, so it is linked by a follow-up command;
 			// roll back if that fails so a retry does not leave a duplicate.
@@ -140,6 +146,7 @@ func newIssueCreateCmd() *cobra.Command {
 	cmd.Flags().String("parent", "", "Parent issue ID (e.g. FOO-1)")
 	cmd.Flags().String("asUser", "", "Create as this user (login)")
 	addVisibilityFlags(cmd, "issue")
+	internal.AddAIFlags(cmd)
 	internal.MustMarkRequired(cmd, "project", "summary")
 	return cmd
 }

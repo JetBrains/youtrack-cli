@@ -32,6 +32,7 @@ type Issue struct {
 	Watchers            *IssueWatchers    `json:"watchers,omitempty"`
 	Visibility          *Visibility       `json:"visibility,omitempty"`
 	ExternalIssue       *ExternalIssue    `json:"externalIssue,omitempty"`
+	*AIMark
 
 	// raw preserves the original API JSON so --fields projection can access
 	// any field returned by YouTrack, not just the ones declared above.
@@ -65,6 +66,7 @@ type Comment struct {
 	Deleted    bool        `json:"deleted"`
 	Pinned     bool        `json:"pinned"`
 	Visibility *Visibility `json:"visibility,omitempty"`
+	*AIMark
 
 	// raw preserves fields requested through --fields, including fields the
 	// server returns for deleted comments whose text may still be present.
@@ -145,6 +147,7 @@ type Article struct {
 	ParentArticle *Article  `json:"parentArticle,omitempty"`
 	Tags          []Tag     `json:"tags,omitempty"`
 	ChildArticles []Article `json:"childArticles,omitempty"`
+	*AIMark
 }
 
 // ArticleText is an article body with the inline comment threads anchored to it.
@@ -409,6 +412,7 @@ type IssueDraft struct {
 	Description string            `json:"description,omitempty"`
 	Created     int64             `json:"created,omitempty"`
 	Fields      []IssueDraftField `json:"fields,omitempty"`
+	*AIMark
 }
 
 type SystemSettings struct {

@@ -150,7 +150,7 @@ func TestCmd_UserDrafts(t *testing.T) {
 	require.NoError(t, err)
 
 	proj := createTempProject(t, c)
-	draft, err := c.CreateDraft(proj.ID, "user drafts fixture", "")
+	draft, err := c.CreateDraft(proj.ID, "user drafts fixture", "", nil)
 	require.NoError(t, err)
 
 	// Listing by login, "me", or no argument at all must resolve to the same drafts.

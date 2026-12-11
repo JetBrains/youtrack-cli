@@ -25,7 +25,7 @@ func (c *Client) GetArticle(id string) (*Article, error) {
 	return &result, err
 }
 
-func (c *Client) AddArticle(projectID, summary, content, reporterID string) (*Article, error) {
+func (c *Client) AddArticle(projectID, summary, content, reporterID string, ai *AIMark) (*Article, error) {
 	var result Article
 	body := map[string]any{
 		"project": map[string]any{"id": projectID},
@@ -35,11 +35,12 @@ func (c *Client) AddArticle(projectID, summary, content, reporterID string) (*Ar
 	if reporterID != "" {
 		body["reporter"] = map[string]any{"id": reporterID}
 	}
-	err := c.Post(pathArticles+"?fields="+articleFields, body, &result)
+	ai.addTo(body)
+	err := c.Post(pathArticles+"?fields="+articleFields+ai.fields(), body, &result)
 	return &result, err
 }
 
-func (c *Client) UpdateArticle(id, summary, content string) (*Article, error) {
+func (c *Client) UpdateArticle(id, summary, content string, ai *AIMark) (*Article, error) {
 	var result Article
 	body := map[string]any{}
 	if summary != "" {
@@ -48,7 +49,8 @@ func (c *Client) UpdateArticle(id, summary, content string) (*Article, error) {
 	if content != "" {
 		body["content"] = content
 	}
-	path := fmt.Sprintf(pathArticle+"?fields=%s", url.PathEscape(id), articleFields)
+	ai.addTo(body)
+	path := fmt.Sprintf(pathArticle+"?fields=%s", url.PathEscape(id), articleFields+ai.fields())
 	err := c.Post(path, body, &result)
 	return &result, err
 }
@@ -102,10 +104,12 @@ func (c *Client) ListArticleComments(articleID string) ([]Comment, error) {
 	return result, err
 }
 
-func (c *Client) AddArticleComment(articleID, text string) (*Comment, error) {
+func (c *Client) AddArticleComment(articleID, text string, ai *AIMark) (*Comment, error) {
 	var result Comment
-	path := fmt.Sprintf(pathArticleComments+"?fields=%s", url.PathEscape(articleID), articleCommentFields)
-	err := c.Post(path, map[string]any{"text": text}, &result)
+	path := fmt.Sprintf(pathArticleComments+"?fields=%s", url.PathEscape(articleID), articleCommentFields+ai.fields())
+	body := map[string]any{"text": text}
+	ai.addTo(body)
+	err := c.Post(path, body, &result)
 	return &result, err
 }
 
@@ -114,10 +118,12 @@ func (c *Client) DeleteArticleComment(articleID, commentID string) error {
 		url.PathEscape(articleID), url.PathEscape(commentID)))
 }
 
-func (c *Client) UpdateArticleComment(articleID, commentID, text string) (*Comment, error) {
+func (c *Client) UpdateArticleComment(articleID, commentID, text string, ai *AIMark) (*Comment, error) {
 	var result Comment
-	path := fmt.Sprintf(pathArticleComment+"?fields=%s", url.PathEscape(articleID), url.PathEscape(commentID), articleCommentFields)
-	err := c.Post(path, map[string]any{"text": text}, &result)
+	path := fmt.Sprintf(pathArticleComment+"?fields=%s", url.PathEscape(articleID), url.PathEscape(commentID), articleCommentFields+ai.fields())
+	body := map[string]any{"text": text}
+	ai.addTo(body)
+	err := c.Post(path, body, &result)
 	return &result, err
 }
 

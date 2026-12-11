@@ -5,6 +5,8 @@ import (
 
 	"github.com/fatih/color"
 	"github.com/spf13/cobra"
+
+	"github.com/JetBrains/youtrack-cli/api"
 )
 
 var (
@@ -34,6 +36,14 @@ func PrintWarn(cmd *cobra.Command, msg string) {
 		return
 	}
 	_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "%s %s\n", warnIcon, sanitizeTerminal(msg))
+}
+
+// WarnIfUnlabeled warns when an AI label was sent but the response lacks it: servers without AI labels
+// accept the write and silently drop the unknown fields.
+func WarnIfUnlabeled(cmd *cobra.Command, sent, got *api.AIMark) {
+	if sent != nil && got == nil {
+		PrintWarn(cmd, "this YouTrack server does not support AI involvement labels; the content was saved without a label")
+	}
 }
 
 // PrintTip writes "  Tip: msg\n" to cmd's stderr.

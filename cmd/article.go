@@ -87,6 +87,10 @@ func newArticleCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			ai, err := internal.AIMarkFromFlags(cmd)
+			if err != nil {
+				return err
+			}
 			asUser, _ := cmd.Flags().GetString("asUser")
 			client, err := internal.GetClient(cmd)
 			if err != nil {
@@ -104,10 +108,11 @@ func newArticleCreateCmd() *cobra.Command {
 				}
 				reporterID = u.ID
 			}
-			article, err := client.AddArticle(proj.ID, summary, content, reporterID)
+			article, err := client.AddArticle(proj.ID, summary, content, reporterID, ai)
 			if err != nil {
 				return err
 			}
+			output.WarnIfUnlabeled(cmd, ai, article.AIMark)
 			return output.Print(cmd, article)
 		},
 	}
@@ -116,6 +121,7 @@ func newArticleCreateCmd() *cobra.Command {
 	cmd.Flags().String("content", "", "Article body")
 	internal.AddTextFileFlag(cmd, "content", "content-file", "the article body")
 	cmd.Flags().String("asUser", "", "Create as this user login")
+	internal.AddAIFlags(cmd)
 	internal.MustMarkRequired(cmd, "project", "summary")
 	return cmd
 }
@@ -131,6 +137,10 @@ func newArticleUpdateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			ai, err := internal.AIMarkFromFlags(cmd)
+			if err != nil {
+				return err
+			}
 			client, err := internal.GetClient(cmd)
 			if err != nil {
 				return err
@@ -143,10 +153,11 @@ func newArticleUpdateCmd() *cobra.Command {
 					before = nil
 				}
 			}
-			article, err := client.UpdateArticle(args[0], summary, content)
+			article, err := client.UpdateArticle(args[0], summary, content, ai)
 			if err != nil {
 				return err
 			}
+			output.WarnIfUnlabeled(cmd, ai, article.AIMark)
 			var reanchorErr error
 			if before != nil {
 				// Offsets follow the stored body, which may differ from the one sent if the server normalizes it.
@@ -165,6 +176,7 @@ func newArticleUpdateCmd() *cobra.Command {
 	cmd.Flags().String("summary", "", "New title")
 	cmd.Flags().String("content", "", "New content")
 	internal.AddTextFileFlag(cmd, "content", "content-file", "the new content")
+	internal.AddAIFlags(cmd)
 	return cmd
 }
 
@@ -214,18 +226,24 @@ func newArticleCommentCmd() *cobra.Command {
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			text, _ := cmd.Flags().GetString("text")
+			ai, err := internal.AIMarkFromFlags(cmd)
+			if err != nil {
+				return err
+			}
 			client, err := internal.GetClient(cmd)
 			if err != nil {
 				return err
 			}
-			comment, err := client.AddArticleComment(args[0], text)
+			comment, err := client.AddArticleComment(args[0], text, ai)
 			if err != nil {
 				return err
 			}
+			output.WarnIfUnlabeled(cmd, ai, comment.AIMark)
 			return output.Print(cmd, comment)
 		},
 	}
 	add.Flags().String("text", "", "Comment text (required)")
+	internal.AddAIFlags(add)
 	internal.MustMarkRequired(add, "text")
 	del := &cobra.Command{
 		Use: "delete <articleId> <commentId>", Short: "Delete a comment from an article",
@@ -251,18 +269,24 @@ func newArticleCommentCmd() *cobra.Command {
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			text, _ := cmd.Flags().GetString("text")
+			ai, err := internal.AIMarkFromFlags(cmd)
+			if err != nil {
+				return err
+			}
 			client, err := internal.GetClient(cmd)
 			if err != nil {
 				return err
 			}
-			comment, err := client.UpdateArticleComment(args[0], args[1], text)
+			comment, err := client.UpdateArticleComment(args[0], args[1], text, ai)
 			if err != nil {
 				return err
 			}
+			output.WarnIfUnlabeled(cmd, ai, comment.AIMark)
 			return output.Print(cmd, comment)
 		},
 	}
 	update.Flags().String("text", "", "New comment text (required)")
+	internal.AddAIFlags(update)
 	internal.MustMarkRequired(update, "text")
 	view := &cobra.Command{
 		Use: "view <articleId> <commentId>", Aliases: []string{"get"}, Short: "View a comment by ID",

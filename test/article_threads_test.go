@@ -51,7 +51,7 @@ func TestCmd_ArticleUpdateReanchorsInlineThreads(t *testing.T) {
 	// Emoji and Cyrillic before the threads check that offsets are UTF-16 code units.
 	const oldContent = "# Заголовок 😀\n\nalpha beta gamma\n\ndelta epsilon zeta\n\neta theta iota\n\nlast kappa line\n"
 	const newContent = "# Заголовок 😀😀 длиннее\n\nalpha beta gamma\n\nnew words before delta epsilon, and zeta is gone\n\neta theta iota\n\nlast kappa line\n"
-	article, err := c.AddArticle(proj.ID, "Inline threads", oldContent, "")
+	article, err := c.AddArticle(proj.ID, "Inline threads", oldContent, "", nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = c.DeleteArticle(article.IDReadable) })
 
