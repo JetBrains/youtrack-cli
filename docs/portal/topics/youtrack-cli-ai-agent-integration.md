@@ -200,6 +200,30 @@ youtrack issue create ...
 
 Two commands still work, because YouTrack exposes them as `POST` requests that only compute a result: `issue count` and `issue command suggest`.
 
+## Label content that AI wrote
+
+YouTrack 2026.3 and later shows a label on issues, drafts, comments, and articles that AI wrote or helped write. The CLI does not set the label by default. Pass the flags on each write of text that AI generated or changed:
+
+```bash
+youtrack issue create --project DEMO --summary "Flaky login test" --description-file report.md \
+  --ai-involvement full --ai-source "Claude Code"
+youtrack article update DEMO-A-1 --content-file edited.md --ai-involvement augmented
+```
+
+| Flag | Values | Effect |
+|---|---|---|
+| `--ai-involvement` | `augmented`, `full` | `augmented`: a human wrote the text with AI help, or AI edited human text. `full`: AI generated the text. Case does not matter. |
+| `--ai-source` | any text | Name of the AI tool, for example the agent name. Requires `--ai-involvement`. |
+
+These commands accept the flags: `issue create`, `issue update`, `issue draft create`, `issue draft update`, `issue comment create`, `issue comment update`, `article create`, `article update`, `article comment create`, and `article comment update`.
+
+Limitations:
+
+- YouTrack cannot remove a label, so the CLI rejects `--ai-involvement none`. You can change `full` to `augmented` and back.
+- A draft keeps its label when you submit it as an issue.
+- A server without AI labels saves the text without the label. The CLI prints a warning to stderr and exits with code 0, so a script does not retry the write. Early 2026.3 builds, such as 2026.3.20641, do not support labels.
+- The CLI has no commands for inline article comments, so it cannot label them.
+
 ## Agents get JSON output without flags
 
 Agents read structured output. YouTrack CLI enables the `--json` flag automatically when stdout is not a terminal, so commands piped or captured by an agent return JSON without any extra flag. See [Scripting and Automation](youtrack-cli-scripting.md) for output shaping with `--json`, `--fields`, and `--plain`.

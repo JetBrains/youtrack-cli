@@ -87,6 +87,7 @@ youtrack issue create --project DEMO --summary "Prepare release" --type Task --t
 | Flag | Effect |
 |---|---|
 | `--description`, `--description-file` | Set the body. The two flags are mutually exclusive. `--description-file -` reads standard input. |
+| `--ai-involvement`, `--ai-source` | Label the text as AI-assisted or AI-generated. See [Label content that AI wrote](youtrack-cli-ai-agent-integration.md#label-content-that-ai-wrote). |
 | `--custom-fields`, `--custom-fields-file` | Set custom fields from a JSON object. |
 | `--type` | Set the issue Type, for example `Task`. Without the flag, the project default applies. |
 | `--tag` | Add an existing tag by name or ID. Repeat the flag for more tags. |
@@ -150,7 +151,7 @@ youtrack issue comment create DEMO-42 --text-file report.md
 git log -1 --format=%B | youtrack issue comment update DEMO-42 4-17 --text-file -
 ```
 
-`comment create` and `comment update` take the text inline with `--text`, or from a file with `--text-file`. `--text-file -` reads standard input. Standard input keeps long Markdown and shell-sensitive characters intact.
+`comment create` and `comment update` take the text inline with `--text`, or from a file with `--text-file`. `--text-file -` reads standard input. Standard input keeps long Markdown and shell-sensitive characters intact. To label a comment as AI-assisted or AI-generated, add `--ai-involvement`. See [Label content that AI wrote](youtrack-cli-ai-agent-integration.md#label-content-that-ai-wrote).
 
 `issue comment list` leaves out deleted comments. Pass `--include-deleted` to list them too, marked as deleted. Comment JSON includes `deleted`, `pinned`, and `visibility` with its permitted groups and users:
 

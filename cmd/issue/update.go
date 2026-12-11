@@ -22,10 +22,15 @@ func newIssueUpdateCmd() *cobra.Command {
 				return err
 			}
 
-			if !cmd.Flags().Changed("summary") && !descriptionSet {
-				return fmt.Errorf("at least one of --summary, --description or --description-file must be provided")
+			ai, err := internal.AIMarkFromFlags(cmd)
+			if err != nil {
+				return err
 			}
-			req := api.UpdateIssueRequest{}
+
+			if !cmd.Flags().Changed("summary") && !descriptionSet && ai == nil {
+				return fmt.Errorf("at least one of --summary, --description, --description-file or --ai-involvement must be provided")
+			}
+			req := api.UpdateIssueRequest{AIMark: ai}
 			if cmd.Flags().Changed("summary") {
 				req.Summary = &summary
 			}
@@ -41,11 +46,13 @@ func newIssueUpdateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			output.WarnIfUnlabeled(cmd, ai, issue.AIMark)
 			return output.Print(cmd, issue)
 		},
 	}
 	cmd.Flags().String("summary", "", "New summary")
 	cmd.Flags().String("description", "", "New description (an empty string clears it)")
 	internal.AddTextFileFlag(cmd, "description", "description-file", "the new description")
+	internal.AddAIFlags(cmd)
 	return cmd
 }

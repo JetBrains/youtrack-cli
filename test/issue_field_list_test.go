@@ -113,7 +113,7 @@ func TestCmd_IssueFieldList(t *testing.T) {
 	})
 
 	t.Run("a draft shows the fields a new issue needs", func(t *testing.T) {
-		draft, err := c.CreateDraft(project.ID, "", "")
+		draft, err := c.CreateDraft(project.ID, "", "", nil)
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = c.DeleteDraft(draft.ID) })
 		fields := byName(runJSON[[]api.IssueFieldInfo](t, "issue", "field", "list", draft.ID, "--json"))

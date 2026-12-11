@@ -38,12 +38,14 @@ type AddIssueRequest struct {
 
 	CustomFields []IssueCustomFieldValue `json:"customFields,omitempty"`
 	Tags         []Tag                   `json:"tags,omitempty"`
+	*AIMark
 }
 
 // UpdateIssueRequest contains only explicitly selected issue fields.
 type UpdateIssueRequest struct {
 	Summary     *string `json:"summary,omitempty"`
 	Description *string `json:"description,omitempty"`
+	*AIMark
 }
 
 // AddCommentRequest is the body for creating a comment.
@@ -51,6 +53,7 @@ type AddCommentRequest struct {
 	Text       string            `json:"text"`
 	Author     *User             `json:"author,omitempty"`
 	Visibility *VisibilityChange `json:"visibility,omitempty"`
+	*AIMark
 }
 
 // ApplyCommandRequest is the body for the /api/commands endpoint.
@@ -173,7 +176,7 @@ func (c *Client) ListIssuesPageWithCustomFields(query string, limit, offset int,
 
 func (c *Client) AddIssue(req AddIssueRequest) (*Issue, error) { //nolint:gocritic // kept by value so existing callers stay unchanged
 	var result Issue
-	fields := issueFields
+	fields := issueFields + req.fields()
 	if req.Visibility != nil {
 		fields += "," + visibilityFields
 	}
@@ -192,7 +195,7 @@ func (c *Client) AddIssue(req AddIssueRequest) (*Issue, error) { //nolint:gocrit
 
 func (c *Client) UpdateIssue(id string, req UpdateIssueRequest) (*Issue, error) {
 	var result Issue
-	path := fmt.Sprintf(pathIssue+"?fields=%s", url.PathEscape(id), issueFields)
+	path := fmt.Sprintf(pathIssue+"?fields=%s", url.PathEscape(id), issueFields+req.fields())
 	err := c.Post(path, req, &result)
 	return &result, err
 }
@@ -221,7 +224,7 @@ func (c *Client) ListComments(issueID string) ([]Comment, error) {
 
 func (c *Client) AddComment(issueID string, req AddCommentRequest) (*Comment, error) {
 	var result Comment
-	path := fmt.Sprintf(pathIssueComments+"?fields=%s", url.PathEscape(issueID), commentFields)
+	path := fmt.Sprintf(pathIssueComments+"?fields=%s", url.PathEscape(issueID), commentFields+req.fields())
 	err := c.Post(path, req, &result)
 	return &result, err
 }
@@ -466,10 +469,12 @@ func (c *Client) SetCustomField(issueID, fieldName, fieldValue, fieldType string
 	return c.SetCustomFieldValues(issueID, fieldName, []string{fieldValue}, fieldType)
 }
 
-func (c *Client) UpdateComment(issueID, commentID, text string) (*Comment, error) {
+func (c *Client) UpdateComment(issueID, commentID, text string, ai *AIMark) (*Comment, error) {
 	var result Comment
-	path := fmt.Sprintf(pathIssueComment+"?fields=%s", url.PathEscape(issueID), url.PathEscape(commentID), commentFields)
-	err := c.Post(path, map[string]any{"text": text}, &result)
+	path := fmt.Sprintf(pathIssueComment+"?fields=%s", url.PathEscape(issueID), url.PathEscape(commentID), commentFields+ai.fields())
+	body := map[string]any{"text": text}
+	ai.addTo(body)
+	err := c.Post(path, body, &result)
 	return &result, err
 }
 
@@ -507,7 +512,7 @@ func (c *Client) DeleteReaction(issueID, commentID, reactionID string) error {
 		url.PathEscape(issueID), url.PathEscape(commentID), url.PathEscape(reactionID)))
 }
 
-func (c *Client) CreateDraft(projectID, summary, description string) (*IssueDraft, error) {
+func (c *Client) CreateDraft(projectID, summary, description string, ai *AIMark) (*IssueDraft, error) {
 	body := map[string]any{
 		"project": map[string]string{"id": projectID},
 	}
@@ -517,8 +522,9 @@ func (c *Client) CreateDraft(projectID, summary, description string) (*IssueDraf
 	if description != "" {
 		body["description"] = description
 	}
+	ai.addTo(body)
 	var result IssueDraft
-	path := fmt.Sprintf(pathUserDrafts, "me") + "?fields=" + draftFields
+	path := fmt.Sprintf(pathUserDrafts, "me") + "?fields=" + draftFields + ai.fields()
 	err := c.Post(path, body, &result)
 	return &result, err
 }
@@ -531,7 +537,7 @@ func (c *Client) GetDraft(draftID string) (*IssueDraft, error) {
 }
 
 // UpdateDraft sets a non-empty summary, and the description when it is not nil; an empty description clears it.
-func (c *Client) UpdateDraft(draftID, summary string, description *string) (*IssueDraft, error) {
+func (c *Client) UpdateDraft(draftID, summary string, description *string, ai *AIMark) (*IssueDraft, error) {
 	body := map[string]any{}
 	if summary != "" {
 		body["summary"] = summary
@@ -539,8 +545,9 @@ func (c *Client) UpdateDraft(draftID, summary string, description *string) (*Iss
 	if description != nil {
 		body["description"] = *description
 	}
+	ai.addTo(body)
 	var result IssueDraft
-	path := fmt.Sprintf(pathUserDraft+"?fields=%s", "me", url.PathEscape(draftID), draftFields)
+	path := fmt.Sprintf(pathUserDraft+"?fields=%s", "me", url.PathEscape(draftID), draftFields+ai.fields())
 	err := c.Post(path, body, &result)
 	return &result, err
 }
