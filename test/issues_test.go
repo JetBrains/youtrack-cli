@@ -1218,8 +1218,14 @@ func createProjectEnumField(t *testing.T, c *api.Client, project *api.Project, f
 
 func attachDefaultProjectFields(t *testing.T, c *api.Client, project *api.Project, names ...string) {
 	t.Helper()
-	prototypes, err := c.ListCustomFields()
-	require.NoError(t, err)
+	// Prototype deletion is asynchronous: until it finishes, the global list
+	// fails with "CustomFieldPrototype[...] was removed".
+	var prototypes []api.CustomField
+	require.EventuallyWithT(t, func(collect *assert.CollectT) {
+		var err error
+		prototypes, err = c.ListCustomFields()
+		assert.NoError(collect, err)
+	}, 10*time.Second, 100*time.Millisecond, "custom-field prototypes did not become listable")
 	attached, err := c.GetProjectCustomFields(project.ShortName)
 	require.NoError(t, err)
 	for _, name := range names {
