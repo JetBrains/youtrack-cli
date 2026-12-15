@@ -1,10 +1,11 @@
 name: PR labels
 
-# Labels a PR from its Conventional Commit title so .github/release.yml can group release notes.
-# pull_request_target gives fork PRs a write token; the job never checks out PR code.
+# Labels a merged PR from its Conventional Commit title so .github/release.yml can group release notes.
+# Runs on push to master: GitHub blocks pull_request_target on public repos, and pull_request gives
+# fork PRs a read-only token. The job never checks out code.
 on:
-  pull_request_target:
-    types: [opened, edited, reopened]
+  push:
+    branches: [master]
 
 permissions:
   pull-requests: write
@@ -17,18 +18,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          # The title is untrusted input: read it only through env, never inline it in the script.
-          TITLE: ${{ github.event.pull_request.title }}
+          SHA: ${{ github.sha }}
         run: |
-          label=""
-          # Matches "type:", "type(scope):" and "type!:"; chore/refactor/test fall into "Other changes".
-          case "$TITLE" in
-            feat:*|feat\(*|feat!*) label=enhancement ;;
-            fix:*|fix\(*|fix!*) label=bug ;;
-            docs:*|docs\(*|docs!*) label=documentation ;;
-          esac
-          if [ -n "$label" ]; then
-            # ponytail: only adds; a retitled PR keeps its old label until someone removes it
-            gh pr edit "$PR" --add-label "$label"
-          fi
+          gh api "repos/$GH_REPO/commits/$SHA/pulls" --jq '.[] | "\(.number) \(.title)"' |
+          while read -r pr title; do
+            label=""
+            # Matches "type:", "type(scope):" and "type!:"; chore/refactor/test fall into "Other changes".
+            case "$title" in
+              feat:*|feat\(*|feat!*) label=enhancement ;;
+              fix:*|fix\(*|fix!*) label=bug ;;
+              docs:*|docs\(*|docs!*) label=documentation ;;
+            esac
+            if [ -n "$label" ]; then
+              gh pr edit "$pr" --add-label "$label"
+            fi
+          done
